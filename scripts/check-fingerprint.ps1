@@ -8,7 +8,6 @@
 # This answers "does this EXE have a profile". The second step answers whether
 # a new profile can reuse the pinned numbers:
 #
-#     pixi run verify-camera-profile
 #
 # which walks RTTI in the EXE and checks the compute slot and transform offset
 # still hold. Run it before pasting the template below - the numbers it prints
