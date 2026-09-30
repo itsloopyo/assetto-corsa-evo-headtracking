@@ -1,9 +1,6 @@
 #include "builds/build_profile.h"
 
-// Every Steam build profile lives here, append-only. Never edit an existing
-// profile's numbers to "fix" a patch and never delete one: a user who has held
-// back on an older build must keep matching their old profile from the same
-// mod binary. Adding a profile is the only correct response to a patch.
+// Historical measurements cross-check discovery on recognised builds.
 
 namespace ace_ht::builds {
 

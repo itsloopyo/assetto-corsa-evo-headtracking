@@ -9,7 +9,7 @@
 #include "headtracking_mod.h"
 #include "logging.h"
 
-#include "cameraunlock/memory/rtti_vtable.h"
+#include <stdexcept>
 
 namespace ace_ht {
 
@@ -79,36 +79,6 @@ static bool WriteSlot(void** slot, void* value, const char* className) {
     return true;
 }
 
-static bool PatchSlot(const CameraClass& cls, int slotIndex) {
-    cameraunlock::memory::VtableInfo info{};
-    const int wanted = slotIndex + 1;
-    if (!cameraunlock::memory::FindVtableFromRTTI(GetModuleHandleW(nullptr), cls.name,
-                                                  info, wanted)) {
-        Log::Line("[camera] %s: RTTI vtable not found", cls.name);
-        return false;
-    }
-    if (info.vfunc_count < wanted) {
-        Log::Line("[camera] %s: vtable exposes %d slots, need at least %d (slot index %d)",
-                  cls.name, info.vfunc_count, wanted, slotIndex);
-        return false;
-    }
-
-    void** slot = reinterpret_cast<void**>(info.vtable_address) + slotIndex;
-    ComputeFn original = reinterpret_cast<ComputeFn>(*slot);
-
-    // The detour calls through `original`, so that has to be published before
-    // the slot points at the detour. The game renders while this runs: install
-    // them the other way round and a camera computed in the window between the
-    // two stores calls a null pointer.
-    *cls.original = original;
-    if (!WriteSlot(slot, cls.detour, cls.name)) return false;
-
-    Log::Line("[camera] %s: vtable 0x%p slot %d patched (original 0x%p)",
-              cls.name, reinterpret_cast<void*>(info.vtable_address), slotIndex,
-              reinterpret_cast<void*>(original));
-    return true;
-}
-
 bool InstallCameraHook() {
     const builds::BuildProfile& profile = builds::ActiveProfile();
     if (profile.Offsets.camera_out_transform_floats != kCameraTransformFloats) {
@@ -120,13 +90,31 @@ bool InstallCameraHook() {
     }
     g_transformByteOffset = profile.Offsets.camera_out_transform;
 
-    const int slotIndex = profile.Offsets.camera_compute_slot;
-    int patched = 0;
+    const auto& camera = builds::ActiveCamera();
+    auto* module = reinterpret_cast<std::uint8_t*>(GetModuleHandleW(nullptr));
     for (int i = 0; i < kCameraClassCount; ++i) {
-        if (PatchSlot(kCameraClasses[i], slotIndex)) ++patched;
+        auto** slot = reinterpret_cast<void**>(module + camera.vtables[i]) + camera.slot;
+        if (*slot != module + camera.functions[i]) {
+            Log::Line("[camera] %s changed after discovery; no slots patched", kCameraClasses[i].name);
+            return false;
+        }
+        *kCameraClasses[i].original = reinterpret_cast<ComputeFn>(*slot);
     }
-    Log::Line("[camera] %d of %d camera vtables patched", patched, kCameraClassCount);
-    return patched > 0;
+    for (int i = 0; i < kCameraClassCount; ++i) {
+        auto** slot = reinterpret_cast<void**>(module + camera.vtables[i]) + camera.slot;
+        if (!WriteSlot(slot, kCameraClasses[i].detour, kCameraClasses[i].name)) {
+            for (int j = 0; j < i; ++j) {
+                auto** previous = reinterpret_cast<void**>(module + camera.vtables[j]) + camera.slot;
+                if (!WriteSlot(previous, reinterpret_cast<void*>(*kCameraClasses[j].original), kCameraClasses[j].name))
+                    throw std::runtime_error("camera vtable rollback failed");
+            }
+            return false;
+        }
+        Log::Line("[camera] %s: vtable RVA 0x%X slot %u patched (original RVA 0x%X)",
+                  kCameraClasses[i].name, camera.vtables[i], camera.slot, camera.functions[i]);
+    }
+    Log::Line("[camera] %d of %d camera vtables patched", kCameraClassCount, kCameraClassCount);
+    return true;
 }
 
 }  // namespace ace_ht

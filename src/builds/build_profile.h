@@ -6,14 +6,7 @@
 
 namespace ace_ht::builds {
 
-// Everything this mod pins to a specific AssettoCorsaEVO.exe build.
-//
-// Deliberately small. The camera vtables themselves are NOT pinned: the Kunos
-// engine ships full MSVC RTTI, so they are resolved at runtime by class name
-// (".?AVCockpitCamera@@" and its DrivableCamera siblings), which survives a
-// patch for free. What cannot be discovered at runtime is the shape of that
-// interface - which vtable slot computes the camera, and where in the output
-// struct the resulting transform lands - so those are the pinned surface.
+// Historical measurements also cross-check discovery on recognised builds.
 struct OffsetTable {
     // Vtable slot on the DrivableCamera interface that computes the camera for
     // the frame. Signature (x64 MSVC thiscall):
@@ -33,12 +26,5 @@ struct BuildProfile {
     cameraunlock::memory::PeFingerprint Fingerprint;
     OffsetTable Offsets;
 };
-
-// A profile with no transform offset is a placeholder landed ahead of the
-// rederive: the fingerprint routes, but the mod must stay dormant.
-inline bool IsProfileComplete(const BuildProfile& p) {
-    return p.Offsets.camera_out_transform != 0
-        && p.Offsets.camera_out_transform_floats != 0;
-}
 
 }  // namespace ace_ht::builds

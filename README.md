@@ -227,9 +227,9 @@ Hotkeys are written as key names, such as `End`, `PageUp`, `F9` or `Ctrl+Shift+Y
 
 **Mod not loading.**
 
-- Check `HeadTracking.log` next to the game EXE. It records whether the loader attached, whether the build profile matched, and whether the camera hooks landed. Each launch starts a fresh log and moves the previous one to `HeadTracking.prev.log`, so it never grows without bound.
+- Check `HeadTracking.log` next to the game EXE. It records whether the loader attached, whether camera discovery passed, and whether the camera hooks landed. Each launch starts a fresh log and moves the previous one to `HeadTracking.prev.log`, so it never grows without bound.
 - No log file at all means the ASI loader is not attaching. Confirm `dinput8.dll` is in the same folder as `AssettoCorsaEVO.exe`.
-- If the log says the build is newer than the mod knows about, Assetto Corsa EVO has patched and the mod has not been updated for that build yet. It stays dormant on purpose. Check the releases page for a newer release.
+- The mod discovers and validates the camera interface at startup, including on unlisted game builds. If discovery fails, it leaves the camera unchanged and logs the failed check. Attach that log when reporting the problem.
 
 **No tracking response.**
 

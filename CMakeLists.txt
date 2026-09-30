@@ -52,6 +52,7 @@ set(MOD_SOURCES
     src/exe_paths.cpp
     src/sim_state.cpp
     src/builds/build_registry.cpp
+    src/builds/runtime_discovery.cpp
     src/builds/steam_offsets.cpp
 )
 
@@ -107,6 +108,7 @@ if(ACE_BUILD_TESTS)
 
     # Pure camera math, compiled straight from the production translation unit.
     ace_add_test(camera_transform src/camera_transform.cpp)
+    ace_add_test(runtime_discovery src/builds/runtime_discovery.cpp)
 
     # Where the log and the INI land. The split of a module path needs no game;
     # the running test EXE stands in for one.
