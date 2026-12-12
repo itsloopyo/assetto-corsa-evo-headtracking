@@ -7,6 +7,21 @@
 
 namespace ace_ht::builds {
 
+// Assetto Corsa EVO, Steam app 3058630, EXE built 2026-12-11 11:34:58 UTC
+// (Steam build 27315482). SizeOfImage grew by 0x00B30000 to 0x0780D000 and the
+// camera compute bodies moved (0x1DCE850-0x1DD0580 on this build). Re-verified
+// against this EXE: all five concrete DrivableCamera vtables still hold the
+// compute method at slot 2 and still copy 16 floats to out+0x2C.
+extern const BuildProfile kSteamProfile_20261211 = {
+    "steam-win64-20261211",
+    { 0x6B1BDFE2, 0x0780D000, 0x00000000 },
+    {
+        /* camera_compute_slot        */ 2,
+        /* camera_out_transform       */ 0x2C,
+        /* camera_out_transform_floats*/ 16,
+    },
+};
+
 // Assetto Corsa EVO, Steam app 3058630, EXE built 2026-09-07 14:16:10 UTC
 // (Steam build 25170311). Third fingerprint-only patch running: SizeOfImage
 // was unchanged at 0x06CDD000 while every camera compute body moved again
