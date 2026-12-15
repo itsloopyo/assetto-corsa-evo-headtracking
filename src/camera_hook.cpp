@@ -79,6 +79,12 @@ static bool WriteSlot(void** slot, void* value, const char* className) {
     return true;
 }
 
+std::vector<std::string> CameraClassNames() {
+    std::vector<std::string> names;
+    for (const CameraClass& camera : kCameraClasses) names.push_back(camera.name);
+    return names;
+}
+
 bool InstallCameraHook() {
     const builds::BuildProfile& profile = builds::ActiveProfile();
     if (profile.Offsets.camera_out_transform_floats != kCameraTransformFloats) {
@@ -90,28 +96,28 @@ bool InstallCameraHook() {
     }
     g_transformByteOffset = profile.Offsets.camera_out_transform;
 
-    const auto& camera = builds::ActiveCamera();
+    const builds::Found& found = builds::ActiveCamera();
     auto* module = reinterpret_cast<std::uint8_t*>(GetModuleHandleW(nullptr));
     for (int i = 0; i < kCameraClassCount; ++i) {
-        auto** slot = reinterpret_cast<void**>(module + camera.vtables[i]) + camera.slot;
-        if (*slot != module + camera.functions[i]) {
+        auto** slot = reinterpret_cast<void**>(module + found.cameras[i].vtable) + found.slot;
+        if (*slot != module + found.cameras[i].function) {
             Log::Line("[camera] %s changed after discovery; no slots patched", kCameraClasses[i].name);
             return false;
         }
         *kCameraClasses[i].original = reinterpret_cast<ComputeFn>(*slot);
     }
     for (int i = 0; i < kCameraClassCount; ++i) {
-        auto** slot = reinterpret_cast<void**>(module + camera.vtables[i]) + camera.slot;
+        auto** slot = reinterpret_cast<void**>(module + found.cameras[i].vtable) + found.slot;
         if (!WriteSlot(slot, kCameraClasses[i].detour, kCameraClasses[i].name)) {
             for (int j = 0; j < i; ++j) {
-                auto** previous = reinterpret_cast<void**>(module + camera.vtables[j]) + camera.slot;
+                auto** previous = reinterpret_cast<void**>(module + found.cameras[j].vtable) + found.slot;
                 if (!WriteSlot(previous, reinterpret_cast<void*>(*kCameraClasses[j].original), kCameraClasses[j].name))
                     throw std::runtime_error("camera vtable rollback failed");
             }
             return false;
         }
         Log::Line("[camera] %s: vtable RVA 0x%X slot %u patched (original RVA 0x%X)",
-                  kCameraClasses[i].name, camera.vtables[i], camera.slot, camera.functions[i]);
+                  kCameraClasses[i].name, found.cameras[i].vtable, found.slot, found.cameras[i].function);
     }
     Log::Line("[camera] %d of %d camera vtables patched", kCameraClassCount, kCameraClassCount);
     return true;

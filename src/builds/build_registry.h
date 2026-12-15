@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstddef>
+#include <string>
+#include <vector>
 
 #include "builds/build_profile.h"
 #include "builds/runtime_discovery.h"
@@ -20,11 +22,12 @@ enum class ProfileSelection {
     NoMatch,
 };
 
-// Must complete before any camera slot is patched.
-ProfileSelection SelectProfile(void* moduleBase);
+// Finds `cameraClasses` in the running EXE. Must complete before any camera
+// slot is patched.
+ProfileSelection SelectProfile(void* moduleBase, const std::vector<std::string>& cameraClasses);
 
 // Valid only after SelectProfile() returned Matched.
 const BuildProfile& ActiveProfile();
-const DiscoveredCamera& ActiveCamera();
+const Found& ActiveCamera();
 
 }  // namespace ace_ht::builds

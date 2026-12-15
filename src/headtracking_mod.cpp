@@ -167,7 +167,7 @@ static void Bootstrap() {
     }
     Log::Line("[boot] game directory: %s", exeDir.c_str());
 
-    if (builds::SelectProfile(GetModuleHandleW(nullptr)) != builds::ProfileSelection::Matched) {
+    if (builds::SelectProfile(GetModuleHandleW(nullptr), CameraClassNames()) != builds::ProfileSelection::Matched) {
         Log::Line("[boot] camera interface could not be validated - mod is dormant, game runs vanilla.");
         return;
     }
