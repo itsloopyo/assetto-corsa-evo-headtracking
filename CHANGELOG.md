@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.2] - 2026-12-15
+
+### Added
+
+- discover EVO camera interface at runtime
+- find the cameras at startup with HeadStart's faster discovery, checked against the December game build
+
 ## [1.2.1] - 2026-09-29
 
 ### Fixed
